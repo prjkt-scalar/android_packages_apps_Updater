@@ -19,13 +19,13 @@ a JSON with the following structure:
     "datetime": 1781858358,
     "files": [
       {
-        "filename": "ota-package.zip",
+        "filename": "ota-package-device.zip",
         "os_patch_level": "2026-06-01",
         "os_sdk_level": 36,
         "ota_property_files": "payload_metadata.bin:4662:187245,payload.bin:4662:1926274191,payload_properties.txt:1926278911:156,apex_info.pb:2220:1279,care_map.pb:3546:1069,metadata:69:683,metadata.pb:820:1352                        ",
         "sha256": "11468fc263696b8bc0afd35861c35d62a562ba29722447a3972c39f0023deb7f",
         "size": 1926282058,
-        "url": "https://example.com/full/ota-package.zip"
+        "url": "https://example.com/full/ota-package-device.zip"
       }
     ],
     "type": "nightly",
@@ -36,7 +36,7 @@ a JSON with the following structure:
 ```
 
 The `datetime` attribute is the build date expressed as UNIX timestamp.  
-The `files[0].filename` attribute is the name of the file to be downloaded.  
+The `files[0].filename` attribute is the name of the file to be downloaded, it must end with `-<device>.zip`.  
 The `files[0].os_patch_level` optional attribute is the security patch level of the OTA update.  
 The `files[0].os_sdk_level` optional attribute is the SDK level of the OTA update.  
 The `files[0].ota_property_files` optional attribute is the `ota-property-files` value from `META-INF/com/android/metadata` of the OTA update.  

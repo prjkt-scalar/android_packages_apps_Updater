@@ -19,6 +19,7 @@ import org.lineageos.updater.data.source.local.UpdatesLocalDataSource;
 import org.lineageos.updater.data.source.local.UpdatesDatabase;
 import org.lineageos.updater.download.DownloadClient;
 import org.lineageos.updater.misc.Utils;
+import org.lineageos.updater.util.OtaMetadataParser;
 
 import java.io.File;
 import java.io.IOException;
@@ -284,6 +285,9 @@ public class UpdaterController {
     private boolean verifyPackage(File file) {
         try {
             android.os.RecoverySystem.verifyPackage(file, null, null);
+            if (!new OtaMetadataParser(file).isForThisDevice()) {
+                throw new IOException("The package is for another device");
+            }
             Log.e(TAG, "Verification successful");
             return true;
         } catch (Exception e) {
