@@ -92,6 +92,11 @@ class UpdatesRepository(
     }
 
     private fun filterUpdates(update: Update): Boolean {
+        if (!update.name.endsWith("-${DeviceInfoUtils.device}.zip")) {
+            Log.w(TAG, "${update.name} is not for ${DeviceInfoUtils.device}")
+            return false
+        }
+
         val isCurrentBuild = update.timestamp == DeviceInfoUtils.buildDateTimestamp
         val isOlderBuild = update.timestamp < DeviceInfoUtils.buildDateTimestamp
 

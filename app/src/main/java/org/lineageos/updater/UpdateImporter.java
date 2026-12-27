@@ -140,6 +140,9 @@ public class UpdateImporter {
     private void verifyPackage(File file) throws Exception {
         try {
             android.os.RecoverySystem.verifyPackage(file, null, null);
+            if (!new OtaMetadataParser(file).isForThisDevice()) {
+                throw new IOException("The package is for another device");
+            }
         } catch (Exception e) {
             if (file.exists()) {
                 file.delete();
