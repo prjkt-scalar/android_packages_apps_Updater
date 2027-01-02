@@ -25,7 +25,6 @@ import androidx.lifecycle.ViewModelProvider;
 import org.lineageos.updater.controller.UpdaterController;
 import org.lineageos.updater.controller.UpdaterService;
 import org.lineageos.updater.data.Update;
-import org.lineageos.updater.util.StringUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -161,16 +160,7 @@ public class UpdatesActivity extends UpdatesScaffoldActivity implements UpdateIm
                     .setMessage(R.string.local_update_import_failure)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
-            return;
         }
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.local_update_import_success_title)
-                .setMessage(getString(
-                        R.string.local_update_import_success_message,
-                        StringUtil.formatBuildDate(this, update.getTimestamp())))
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
     }
 
     private final ServiceConnection mConnection = new ServiceConnection() {

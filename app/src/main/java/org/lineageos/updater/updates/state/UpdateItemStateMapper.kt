@@ -49,6 +49,7 @@ class UpdateItemStateMapper(
                 percent = update.progress.toFloat(),
                 downloadedSize = downloadedSize(update),
                 eta = "",
+                isPaused = true,
             )
 
             state.isVerifying || state.isFinalizing -> ProgressState.Indeterminate
@@ -57,6 +58,7 @@ class UpdateItemStateMapper(
                 percent = update.installProgress.toFloat(),
                 downloadedSize = "",
                 eta = "",
+                isPaused = state.phase == UpdateOperationPhase.INSTALLATION_SUSPENDED,
             )
 
             else -> null
@@ -165,8 +167,15 @@ class UpdateItemStateMapper(
             },
         )
 
+        val isStreamingInstall = canStreamUpdate &&
+                buttonActions.primary.type == UpdateActionType.START_INSTALL
+        val requiresDownload = progress == null && !state.isFullyDownloaded &&
+                (isStreamingInstall ||
+                        buttonActions.primary.type == UpdateActionType.START_DOWNLOAD)
+
         return UpdateItemState(
             downloadId = update.downloadId,
+            phase = state.phase,
             isLocal = state.isFullyDownloaded,
             buildDate = StringUtil.formatBuildDate(context, update.timestamp),
             buildVersion = context.getString(
@@ -195,6 +204,8 @@ class UpdateItemStateMapper(
             },
             progress = progress,
             actions = actions,
+            requiresDownload = requiresDownload,
+            isStreamingInstall = isStreamingInstall,
         )
     }
 

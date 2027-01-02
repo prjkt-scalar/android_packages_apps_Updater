@@ -11,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.lineageos.updater.data.ChangelogState
 import org.lineageos.updater.data.Update
 import org.lineageos.updater.updatescheck.UpdatesCheckModel
 import org.lineageos.updater.updatescheck.UpdatesCheckState
@@ -34,6 +36,7 @@ class UpdatesViewModel(
         val isOnline: Boolean = true,
         val lastCheckedTimestamp: Long = 0L,
         val hasUpdateCheckFailed: Boolean = false,
+        val changelogState: ChangelogState = ChangelogState.Idle,
     ) {
         val updatesCheckModel = UpdatesCheckModel(
             state = when {
@@ -54,7 +57,9 @@ class UpdatesViewModel(
     private val updaterApplication = getApplication<UpdaterApplication>()
     private val repository = updaterApplication.updatesRepository
     private val appStateRepository = updaterApplication.appStateRepository
+    private val changelogRepository = updaterApplication.changelogRepository
     private val networkMonitor = updaterApplication.networkMonitor
+    private var changelogJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -66,6 +71,11 @@ class UpdatesViewModel(
         viewModelScope.launch {
             repository.observeLocalUpdates().collect { updates ->
                 _uiState.update { it.copy(updates = updates) }
+                if (updates.isNotEmpty() &&
+                    _uiState.value.changelogState !is ChangelogState.Loaded
+                ) {
+                    loadChangelog()
+                }
             }
         }
 
@@ -96,6 +106,9 @@ class UpdatesViewModel(
                     appStateRepository.setLastCheckedTimestamp(fetchedAt)
                 }
                 _uiState.update { it.copy(isCheckingForUpdates = false) }
+                if (_uiState.value.updates.isNotEmpty()) {
+                    loadChangelog()
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to fetch updates", e)
                 _uiState.update {
@@ -103,6 +116,25 @@ class UpdatesViewModel(
                         isCheckingForUpdates = false,
                         hasUpdateCheckFailed = true,
                     )
+                }
+            }
+        }
+    }
+
+    private fun loadChangelog() {
+        if (changelogJob?.isActive == true) return
+
+        changelogJob = viewModelScope.launch {
+            if (_uiState.value.changelogState !is ChangelogState.Loaded) {
+                _uiState.update { it.copy(changelogState = ChangelogState.Loading) }
+            }
+            try {
+                val changelog = changelogRepository.fetchChangelog()
+                _uiState.update { it.copy(changelogState = ChangelogState.Loaded(changelog)) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to fetch changelog", e)
+                if (_uiState.value.changelogState !is ChangelogState.Loaded) {
+                    _uiState.update { it.copy(changelogState = ChangelogState.Error) }
                 }
             }
         }
